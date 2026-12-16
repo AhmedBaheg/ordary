@@ -1,0 +1,17 @@
+
+<svg
+    width="64"
+    height="54"
+    viewBox="0 0 64 54"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+>
+    <path
+        d="M20 39H44M3 23H61V52H3V23ZM14 2H50L62 23H2L14 2Z"
+        fill="none"
+        stroke="#C6C0CD"
+        stroke-width="4"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+    />
+</svg>
