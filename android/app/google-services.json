@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "101456161489",
+    "project_id": "ordary-4a259",
+    "storage_bucket": "ordary-4a259.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:101456161489:android:2ac715792af4b52da833f0",
+        "android_client_info": {
+          "package_name": "com.example.ordary"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCyPq3qqd3X5pZm1ToCdds3LmX0tzEVGpU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
