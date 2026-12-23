@@ -3,20 +3,23 @@ import 'package:flutter/services.dart';
 
 import '../assets/app_assets.dart';
 
-/// Synchronizes the native Android/iOS launcher icon with the active seasonal key.
+/// Synchronizes the native launcher icon with the active seasonal key.
 class SeasonalAppIconService {
   SeasonalAppIconService({
     MethodChannel? channel,
     bool Function()? isSupportedPlatform,
+    bool Function()? isDebugBuild,
     Map<String, String>? seasonIconMap,
   }) : _channel = channel ?? const MethodChannel(channelName),
        _isSupportedPlatform = isSupportedPlatform ?? _defaultSupportedPlatform,
+       _isDebugBuild = isDebugBuild ?? _defaultIsDebugBuild,
        _seasonIconMap = seasonIconMap ?? AppAssets.seasonalIconKeys;
 
   static const String channelName = 'com.example.ordary/seasonal_icon';
 
   final MethodChannel _channel;
   final bool Function() _isSupportedPlatform;
+  final bool Function() _isDebugBuild;
   final Map<String, String> _seasonIconMap;
 
   String? _lastAppliedIconKey;
@@ -26,36 +29,63 @@ class SeasonalAppIconService {
       (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS);
 
+  static bool _defaultIsDebugBuild() => kDebugMode;
+
   /// Maps a normalized seasonal key to its native launcher icon identifier.
   String resolveIconKey(String season) {
     final normalized = season.trim().toLowerCase();
-    if (normalized.isEmpty) return AppAssets.defaultIconKey;
+
+    if (normalized.isEmpty) {
+      return AppAssets.defaultIconKey;
+    }
+
     return _seasonIconMap[normalized] ?? AppAssets.defaultIconKey;
   }
 
-  /// Applies the launcher icon matching [season], skipping redundant updates
-  /// and handling unsupported platforms or native failures safely.
+  /// Applies seasonal launcher icons in Release builds only.
+  /// Debug always keeps the default launcher icon.
+
   Future<void> syncForSeason(String season) async {
-    if (!_isSupportedPlatform()) return;
+    if (!_isSupportedPlatform() || _isDebugBuild()) {
+      debugPrint('[SeasonalIcon] Skipped: unsupported platform or Debug');
+      return;
+    }
 
     final targetKey = resolveIconKey(season);
-    if (_lastAppliedIconKey == targetKey) return;
+
+    debugPrint('[SeasonalIcon] Season received: $season');
+    debugPrint('[SeasonalIcon] Target icon: $targetKey');
+
+    if (_lastAppliedIconKey == targetKey) {
+      debugPrint('[SeasonalIcon] Skipped: already applied in this instance');
+      return;
+    }
 
     try {
       final current = await _channel.invokeMethod<String>('getCurrentIcon');
+
+      debugPrint('[SeasonalIcon] Native current icon: $current');
+
       if (current == targetKey) {
         _lastAppliedIconKey = targetKey;
+        debugPrint('[SeasonalIcon] Icon already correct');
         return;
       }
 
-      await _channel.invokeMethod<bool>('setAppIcon', {'icon': targetKey});
+      final result = await _channel.invokeMethod<bool>('setAppIcon', {
+        'icon': targetKey,
+      });
+
+      debugPrint('[SeasonalIcon] Native switch result: $result');
+
       _lastAppliedIconKey = targetKey;
-    } on MissingPluginException {
-      // Safe no-op when native channel is unavailable (e.g., tests/desktop).
-    } on PlatformException {
-      // Safe no-op so launcher icon errors never disrupt app startup.
-    } catch (_) {
-      // Preserve startup stability on unexpected platform channel errors.
+    } on MissingPluginException catch (e) {
+      debugPrint('[SeasonalIcon] MissingPluginException: $e');
+    } on PlatformException catch (e) {
+      debugPrint('[SeasonalIcon] PlatformException: ${e.code} - ${e.message}');
+    } catch (e, stackTrace) {
+      debugPrint('[SeasonalIcon] Unexpected error: $e');
+      debugPrint('$stackTrace');
     }
   }
 }

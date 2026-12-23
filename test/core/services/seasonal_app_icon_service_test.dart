@@ -46,6 +46,7 @@ void main() {
     final service = SeasonalAppIconService(
       channel: channel,
       isSupportedPlatform: () => true,
+      isDebugBuild: () => false,
     );
 
     // Already on default natively: should not call setAppIcon.
@@ -90,6 +91,7 @@ void main() {
     final unsupported = SeasonalAppIconService(
       channel: channel,
       isSupportedPlatform: () => false,
+      isDebugBuild: () => false,
     );
     await unsupported.syncForSeason('new_year');
     expect(calls, isEmpty);
@@ -97,6 +99,7 @@ void main() {
     final failing = SeasonalAppIconService(
       channel: channel,
       isSupportedPlatform: () => true,
+      isDebugBuild: () => false,
     );
     await expectLater(failing.syncForSeason('new_year'), completes);
     expect(calls.length, 1);
@@ -105,7 +108,24 @@ void main() {
     final unmocked = SeasonalAppIconService(
       channel: const MethodChannel('test/unmocked_seasonal_icon'),
       isSupportedPlatform: () => true,
+      isDebugBuild: () => false,
     );
     await expectLater(unmocked.syncForSeason('new_year'), completes);
+  });
+
+  test('debug build skips native switching cleanly', () async {
+    final calls = <MethodCall>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          calls.add(call);
+          return true;
+        });
+
+    final debugService = SeasonalAppIconService(
+      channel: channel,
+      isSupportedPlatform: () => true,
+    );
+    await debugService.syncForSeason('new_year');
+    expect(calls, isEmpty);
   });
 }

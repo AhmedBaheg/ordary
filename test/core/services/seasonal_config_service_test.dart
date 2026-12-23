@@ -318,59 +318,7 @@ void main() {
       final iconService = SeasonalAppIconService(
         channel: iconChannel,
         isSupportedPlatform: () => true,
-      );
-      final rc = baseRemoteConfig(
-        schedule: '[{"season":"new_year","start_date":"2026-12-31","end_date":"2027-01-02"}]',
-      );
-
-      final activeService = SeasonalConfigService(
-        rc,
-        nowProvider: () => DateTime(2027, 1, 1),
-        appIconService: iconService,
-      );
-      await activeService.initialize();
-      expect(activeService.iconKey, AppAssets.happyNewYearIconKey);
-      expect(setCalls, [AppAssets.happyNewYearIconKey]);
-
-      // When disabled, syncAppIcon restores the default icon.
-      rc.values[SeasonalConfigService.seasonalEnabledKey] = false;
-      await activeService.syncAppIcon();
-      expect(activeService.iconKey, AppAssets.defaultIconKey);
-      expect(setCalls, [
-        AppAssets.happyNewYearIconKey,
-        AppAssets.defaultIconKey,
-      ]);
-    },
-  );
-
-  test(
-    'initialize and syncAppIcon synchronize launcher icon with schedule',
-    () async {
-      TestWidgetsFlutterBinding.ensureInitialized();
-      const iconChannel = MethodChannel('test/config_seasonal_icon');
-      var currentNativeIcon = 'default';
-      final setCalls = <String>[];
-
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(iconChannel, (call) async {
-            if (call.method == 'getCurrentIcon') return currentNativeIcon;
-            if (call.method == 'setAppIcon') {
-              final icon = (call.arguments as Map)['icon'] as String;
-              setCalls.add(icon);
-              currentNativeIcon = icon;
-              return true;
-            }
-            return null;
-          });
-
-      addTearDown(() {
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-            .setMockMethodCallHandler(iconChannel, null);
-      });
-
-      final iconService = SeasonalAppIconService(
-        channel: iconChannel,
-        isSupportedPlatform: () => true,
+        isDebugBuild: () => false,
       );
       final rc = baseRemoteConfig(
         schedule: '[{"season":"new_year","start_date":"2026-12-31","end_date":"2027-01-02"}]',
